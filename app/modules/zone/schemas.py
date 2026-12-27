@@ -1,10 +1,9 @@
-
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict,Field
 
 
 class ZoneCreate(BaseModel):
-    nom: str
-    code_postal: str
+    nom: str = Field(min_length=1,max_length=100)
+    code_postal: str = Field(min_length=1,max_length=100)
 
 
 class ZoneUpdate(BaseModel):

@@ -1,7 +1,7 @@
-import model as Zone
-from schemas import ZoneCreate, ZoneUpdate
-from repositories.zone_repository import ZoneRepository
-from mapper import to_zone_response
+from app.core.exceptions import NotFoundException
+from app.modules.zone.model import Zone
+from app.modules.zone.repository import ZoneRepository
+from app.modules.zone.schemas import ZoneCreate, ZoneUpdate
 
 
 class ZoneService:
@@ -9,40 +9,65 @@ class ZoneService:
     def __init__(self, repository: ZoneRepository):
         self.repository = repository
 
-    def create(self, data: ZoneCreate):
+    def create(self, data: ZoneCreate) -> Zone:
         zone = Zone(
             nom=data.nom,
-            code_postal=data.code_postal
+            code_postal=data.code_postal,
         )
 
-        result = self.repository.create(zone)
+        try:
+            created = self.repository.create(zone)
+            self.repository.commit()
+            self.repository.db.refresh(created)
+            return created
+        except Exception:
+            self.repository.rollback()
+            raise
 
-        return to_zone_response(result)
-
-    def get_by_id(self, zone_id: int):
+    def get_by_id(self, zone_id: int) -> Zone:
         zone = self.repository.get_by_id(zone_id)
-
         if zone is None:
-            raise ValueError("Zone introuvable")
+            raise NotFoundException("Zone introuvable")
+        return zone
 
-        return to_zone_response(zone)
+    def get_all(
+        self,
+        skip: int = 0,
+        limit: int = 100,
+        search: str | None = None,
+        sort_by: str = "id",
+        order: str = "asc",
+    ) -> list[Zone]:
+        return self.repository.get_all(
+            skip=skip,
+            limit=limit,
+            search=search,
+            sort_by=sort_by,
+            order=order,
+        )
 
-    def get_all(self, page=1, limit=10):
-        if page < 1 or limit < 1:
-            raise ValueError("Pagination invalide")
+    def update(self, zone_id: int, data: ZoneUpdate) -> Zone:
+        zone = self.get_by_id(zone_id)
+        update_data = data.model_dump(exclude_unset=True, exclude_none=True)
 
-        skip = (page - 1) * limit
-        zones = self.repository.get_all(skip, limit)
+        for key, value in update_data.items():
+            setattr(zone, key, value)
 
-        return [to_zone_response(zone) for zone in zones]
+        try:
+            updated = self.repository.update(zone)
+            self.repository.commit()
+            self.repository.db.refresh(updated)
+            return updated
+        except Exception:
+            self.repository.rollback()
+            raise
 
+    def delete(self, zone_id: int) -> None:
+        zone = self.get_by_id(zone_id)
 
-    def delete(self, zone_id: int):
-        zone = self.repository.get_by_id(zone_id)
-
-        if zone is None:
-            raise ValueError("Zone introuvable")
-
-        self.repository.delete(zone)
-
-        return "Zone supprimée avec succès"
+        try:
+            self.repository.delete(zone)
+            self.repository.commit()
+        except Exception:
+            self.repository.rollback()
+            raise
