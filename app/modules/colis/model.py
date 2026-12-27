@@ -1,6 +1,6 @@
 from datetime import datetime
 from sqlalchemy import String, Float, ForeignKey, DateTime, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
@@ -36,4 +36,11 @@ class Colis(Base):
 
     date_creation: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+
+    historiques = relationship(
+        "HistoriqueLivraison",
+        back_populates="colis",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )
