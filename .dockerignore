@@ -1,0 +1,31 @@
+# Virtual environments & caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Coverage & reports
+htmlcov/
+.coverage
+coverage.xml
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# VCS & editor
+.git/
+.github/
+.vscode/
+.idea/
+
+# Docs & miscellaneous
+*.md
+*.log
+docker-compose*.yml
+Dockerfile*
